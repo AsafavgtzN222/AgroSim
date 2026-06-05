@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.spec
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+
+# Flask/Development
+instance/
+.webassets-cache
+.env
+.env.local
+.env.development
+.env.staging
+.env.production
+.git-credentials
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+/frontend/build/
+
+# IDEs/Editors
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
+# OS Files
+Thumbs.db
+db.db
+Desktop.ini
+desktop.ini
+.DS_Store
