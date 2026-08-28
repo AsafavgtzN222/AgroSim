@@ -1,0 +1,13 @@
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+**/.git
+**/.gitignore
+**/.vscode
+**/.idea
+frontend/.dart_tool
+frontend/build/windows
+frontend/windows
+frontend/test
+docs

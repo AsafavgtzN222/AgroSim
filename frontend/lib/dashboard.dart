@@ -4,7 +4,6 @@ import 'api_service.dart';
 import 'tabs/simulacion_tab.dart';
 import 'tabs/predicciones_tab.dart';
 import 'tabs/datos_tab.dart';
-import 'tabs/modelo_tab.dart';
 import 'tabs/campo_tab.dart';
 
 const kVerde = Color(0xFF38A850);
@@ -36,7 +35,7 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
   }
 
   Future<void> ejecutar() async {
@@ -116,16 +115,6 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: const [
-                            Icon(Icons.functions, size: 16),
-                            SizedBox(width: 6),
-                            Text('MODELO'),
-                          ],
-                        ),
-                      ),
-                      Tab(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
                             Icon(Icons.grass, size: 16),
                             SizedBox(width: 6),
                             Text('CAMPO VISUAL'),
@@ -141,7 +130,6 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
                         SimulacionTab(result: result),
                         PrediccionesTab(result: result),
                         DatosTab(result: result),
-                        const ModeloTab(),
                         CampoTab(result: result),
                       ],
                     ),
@@ -178,7 +166,7 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
                 TextSpan(text: 'AgroSim ', style: GoogleFonts.playfairDisplay(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
                 TextSpan(text: 'Barrenador', style: GoogleFonts.playfairDisplay(fontSize: 18, fontWeight: FontWeight.w700, color: kVerdeBrillante)),
               ])),
-              Text('Series de Potencias · T · H · P₁₅ · Caña de azúcar',
+              Text('Integrador Numérico RK45 · T · H · P₁₅ · Caña de azúcar',
                 style: GoogleFonts.jetBrainsMono(fontSize: 9, color: kTextoSec, letterSpacing: 2)),
             ],
           ),
@@ -264,7 +252,7 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
               child: ShimmerButton(
                 isSimulating: isSimulating,
                 onPressed: isSimulating ? null : ejecutar,
-                text: '▶  Calcular Series de Potencias',
+                text: '▶  Ejecutar Simulación RK45',
               ),
             ),
           ),

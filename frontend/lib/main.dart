@@ -12,7 +12,7 @@ class AgroSimApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'AgroSim · Barrenador · Series de Potencias',
+      title: 'AgroSim · Barrenador · Integrador RK45',
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: const Color(0xFF0B1F10),

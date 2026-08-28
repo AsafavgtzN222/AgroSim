@@ -5,16 +5,18 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 class SimResult {
   final List<List<double>> data;
   final double K, kEfectivo, fT, fH, fP;
-  final Map<String, double> coefs;
   final double temp, hum, lluv;
   final int dias;
   final double P0;
+  final String metodo;
+  final Map<String, double> coefs;
 
   SimResult({
     required this.data, required this.K, required this.kEfectivo,
     required this.fT, required this.fH, required this.fP,
-    required this.coefs, required this.temp, required this.hum,
+    this.coefs = const {}, required this.temp, required this.hum,
     required this.lluv, required this.dias, required this.P0,
+    this.metodo = 'RK45 (Runge-Kutta 4(5))',
   });
 
   double get pFinal => data.last[1];
@@ -34,21 +36,27 @@ class SimResult {
     final data = rawData.map<List<double>>((r) =>
       [(r[0] as num).toDouble(), (r[1] as num).toDouble()]
     ).toList();
-    final coefs = (json['coefs'] as Map<String, dynamic>).map(
-      (k, v) => MapEntry(k, (v as num).toDouble()),
-    );
+    
+    Map<String, double> parsedCoefs = {};
+    if (json['coefs'] != null && json['coefs'] is Map) {
+      parsedCoefs = (json['coefs'] as Map<String, dynamic>).map(
+        (k, v) => MapEntry(k, (v as num).toDouble()),
+      );
+    }
+    
     return SimResult(
       data: data, K: (json['K'] as num).toDouble(),
       kEfectivo: (json['kEfectivo'] as num).toDouble(),
       fT: (json['fT'] as num).toDouble(),
       fH: (json['fH'] as num).toDouble(),
       fP: (json['fP'] as num).toDouble(),
-      coefs: coefs,
+      coefs: parsedCoefs,
       temp: (json['temp'] as num).toDouble(),
       hum: (json['hum'] as num).toDouble(),
       lluv: (json['lluv'] as num).toDouble(),
       dias: json['dias'] as int,
       P0: (json['P0'] as num).toDouble(),
+      metodo: json['metodo'] as String? ?? 'Integrador Numérico RK45 (Runge-Kutta 4(5))',
     );
   }
 }
@@ -57,6 +65,10 @@ class ApiService {
   static String get _base {
     if (kIsWeb) {
       final baseUri = Uri.base;
+      // En modo desarrollo de Flutter (ej. puerto 50000+), conectar con Flask en puerto 5000
+      if ((baseUri.host == 'localhost' || baseUri.host == '127.0.0.1') && baseUri.port != 5000) {
+        return 'http://127.0.0.1:5000';
+      }
       return '${baseUri.scheme}://${baseUri.host}:${baseUri.port}';
     }
     return 'http://127.0.0.1:5000';
@@ -67,7 +79,7 @@ class ApiService {
     required double P0, required double K, required int dias,
   }) async {
     final response = await http.post(
-      Uri.parse('$_base/api/barrenador_series'),
+      Uri.parse('$_base/api/barrenador_rk45'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'temp': temp, 'hum': hum, 'lluv': lluv,

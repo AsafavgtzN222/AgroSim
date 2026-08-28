@@ -46,7 +46,7 @@ class PrediccionesTab extends StatelessWidget {
     if (r.porcK > 80) {
       alertas.add(_Alerta('critica', '☠️', 'Infestación crítica — ${r.porcK.toStringAsFixed(1)}% de K. Pérdida severa esperada.'));
     }
-    alertas.add(_Alerta('info', '∑', 'Coefs: C₀=${r.coefs["C0"]!.toStringAsFixed(1)}, C₁=${r.coefs["C1"]!.toStringAsFixed(3)}, C₂=${r.coefs["C2"]!.toStringAsFixed(5)}, C₃=${r.coefs["C3"]!.toStringAsFixed(7)}, C₄=${r.coefs["C4"]!.toStringAsFixed(9)}'));
+    alertas.add(_Alerta('info', '📐', 'Método Numérico: Integrador Runge-Kutta 4(5) (RK45) con control adaptativo de paso. Solución continua de alta precisión para la EDO logística dP/dt.'));
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),

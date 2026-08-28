@@ -1,0 +1,11 @@
+services:
+  agrosim:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agrosim-app
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1

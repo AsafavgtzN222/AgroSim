@@ -82,20 +82,6 @@ def factor_ambiental(temp, hum, temp_opt, hum_opt):
     fH = math.exp(-0.0008 * (hum - hum_opt)**2)
     return max(0.1, fT * fH)
 
-def series_potencias(P0, k, K, dias):
-    # Taylor expansion up to order 3
-    a0 = P0
-    a1 = k * P0 * (1 - P0 / K)
-    a2 = k * a1 * (1 - 2 * P0 / K) - k * a1 * P0 / K
-    a3 = (k * a2 * (1 - 2 * P0 / K) - 2 * k * a1 * a1 / K) / 3
-    
-    t_vals = np.arange(dias + 1)
-    p_vals = a0 + a1 * t_vals + a2 * t_vals**2 + a3 * t_vals**3
-    
-    # Clip to physical bounds
-    p_vals = np.clip(p_vals, 0, K * 1.05)
-    return list(zip(t_vals.tolist(), p_vals.tolist()))
-
 @app.route('/api/simular', methods=['POST'])
 def simular():
     try:
@@ -128,13 +114,12 @@ def simular():
         t_eval = np.linspace(0, dias, int(dias * 2) + 1)  # step 0.5
         
         if modelo == 'exponencial':
-            t_vals = np.arange(dias + 1)
-            p_vals = P0 * np.exp((kEfectivo - efectoDepred) * t_vals)
-            p_vals = np.clip(p_vals, 0, K * 1.2)
-            data = list(zip(t_vals.tolist(), p_vals.tolist()))
-            
-        elif modelo == 'series':
-            data = series_potencias(P0, kEfectivo - efectoDepred, K, dias)
+            def exp_sys(t, y):
+                p = y[0]
+                return [(kEfectivo - efectoDepred) * p]
+            sol = solve_ivp(exp_sys, [0, dias], [P0], t_eval=t_eval, method='RK45')
+            p_vals = np.clip(sol.y[0], 0, K * 1.2)
+            data = list(zip(sol.t.tolist(), p_vals.tolist()))
             
         elif modelo == 'lotka':
             Q0 = dep
@@ -153,7 +138,7 @@ def simular():
             p_vals = np.clip(sol.y[0], 0, None)
             data = list(zip(sol.t.tolist(), p_vals.tolist()))
             
-        else: # Logistico
+        else: # Logistico con RK45
             def log_sys(t, y):
                 p = y[0]
                 return [kLog * p * (1 - p / K)]
@@ -236,8 +221,9 @@ def mi_modelo():
         traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 400
 
+@app.route('/api/barrenador_rk45', methods=['POST'])
 @app.route('/api/barrenador_series', methods=['POST'])
-def barrenador_series():
+def barrenador_rk45():
     try:
         req = request.get_json()
         temp = float(req.get('temp', 28))
@@ -259,18 +245,16 @@ def barrenador_series():
         fP = 1.0 / (1.0 + gamma * lluv)
         kEfectivo = max(0.005, k0 * fT * fH * fP)
 
-        # Taylor series coefficients (5 terms)
-        C0 = P0
-        C1 = kEfectivo * P0 * (1 - P0 / K)
-        C2 = (kEfectivo * C1 * (1 - 2*P0/K) - kEfectivo * C1 * P0/K) / 2
-        C3 = (kEfectivo * C2 * (1 - 2*P0/K) - 2*kEfectivo * C1*C1/K) / 6
-        C4 = (kEfectivo * C3 * (1 - 2*P0/K) - 6*kEfectivo * C1*C2/K) / 24
+        # Integración numérica directa con RK45 de la EDO logística climática:
+        # dP/dt = kEfectivo * P * (1 - P/K)
+        def ode_logistica(t, y):
+            P = max(0.0, float(y[0]))
+            return [kEfectivo * P * (1.0 - P / K)]
 
-        data = []
-        for t in range(dias + 1):
-            val = C0 + C1*t + C2*t**2 + C3*t**3 + C4*t**4
-            val = min(K, max(0, val))
-            data.append([t, val])
+        t_eval = np.linspace(0, dias, dias + 1)
+        sol = solve_ivp(ode_logistica, [0, dias], [P0], t_eval=t_eval, method='RK45', rtol=1e-6, atol=1e-8)
+        p_vals = np.clip(sol.y[0], 0, K * 1.05)
+        data = [[float(t), float(p)] for t, p in zip(sol.t, p_vals)]
 
         return jsonify({
             'success': True,
@@ -278,7 +262,7 @@ def barrenador_series():
             'K': K,
             'kEfectivo': kEfectivo,
             'fT': fT, 'fH': fH, 'fP': fP,
-            'coefs': {'C0': C0, 'C1': C1, 'C2': C2, 'C3': C3, 'C4': C4},
+            'metodo': 'Integrador Numérico RK45 (Runge-Kutta 4(5))',
             'temp': temp, 'hum': hum, 'lluv': lluv,
             'dias': dias, 'P0': P0
         })
@@ -288,10 +272,9 @@ def barrenador_series():
 
 if __name__ == '__main__':
     def open_browser():
-        webbrowser.open_new("http://127.0.0.1:5000")
+        webbrowser.open("http://127.0.0.1:5000")
     
-    # Solo abrir el navegador si no es el proceso de recarga de Flask o si debug está desactivado
-    if os.environ.get("WERKZEUG_RUN_MAIN") == "true" or not app.debug:
-        Timer(1.2, open_browser).start()
+    # Abrir el navegador una sola vez tras iniciar el servidor
+    Timer(1.2, open_browser).start()
+    app.run(host='0.0.0.0', port=5000, debug=False)
 
-    app.run(host='0.0.0.0', port=5000, debug=True)

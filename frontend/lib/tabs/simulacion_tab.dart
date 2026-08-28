@@ -15,6 +15,14 @@ class SimulacionTab extends StatelessWidget {
     final spots = r.data.map((d) => FlSpot(d[0], d[1])).toList();
     final maxY = (r.pMax > r.K ? r.pMax : r.K) * 1.1;
 
+    final derivSpots = r.data.map((d) {
+      final t = d[0];
+      final p = d[1];
+      final dpdt = (r.kEfectivo * p * (1.0 - (r.K > 0 ? (p / r.K) : 0.0))).clamp(0.0, double.infinity);
+      return FlSpot(t, dpdt);
+    }).toList();
+    final maxDerivY = (derivSpots.fold(0.0, (m, s) => s.y > m ? s.y : m) * 1.15).clamp(1.0, double.infinity);
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -39,9 +47,9 @@ class SimulacionTab extends StatelessWidget {
             r.diaCritico != null ? 'alerta' : ''),
         ]),
         const SizedBox(height: 16),
-        // Chart
+        // Chart 1: Population
         _chartBox(
-          'P(t) = C₀ + C₁t + C₂t² + C₃t³ + C₄t⁴  |  T=${r.temp.toStringAsFixed(0)}°C · H=${r.hum.toStringAsFixed(0)}% · P₁₅=${r.lluv.toStringAsFixed(0)}mm',
+          'P(t) — Dinámica Poblacional [Integrador RK45]  |  T=${r.temp.toStringAsFixed(0)}°C · H=${r.hum.toStringAsFixed(0)}% · P₁₅=${r.lluv.toStringAsFixed(0)}mm',
           SizedBox(
             height: 260,
             child: LineChart(LineChartData(
@@ -71,32 +79,34 @@ class SimulacionTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        // Coefficients
-        _chartBox('Coeficientes de la serie — peso de cada término',
+        // Chart 2: Instantaneous rate dP/dt
+        _chartBox(
+          'TASA INSTANTÁNEA DE CRECIMIENTO: dP/dt = k·P·(1 − P/K) [Individuos/día]',
           SizedBox(
-            height: 130,
-            child: BarChart(BarChartData(
-              barGroups: [
-                for (int i = 0; i < 5; i++)
-                  BarChartGroupData(x: i, barRods: [
-                    BarChartRodData(
-                      toY: r.coefs.values.elementAt(i),
-                      color: r.coefs.values.elementAt(i) >= 0 ? kVerde.withOpacity(0.55) : kRojo.withOpacity(0.55),
-                      width: 24, borderRadius: BorderRadius.circular(4)),
-                  ]),
+            height: 150,
+            child: LineChart(LineChartData(
+              minY: 0, maxY: maxDerivY,
+              lineBarsData: [
+                LineChartBarData(
+                  spots: derivSpots,
+                  isCurved: true,
+                  color: kAmber,
+                  barWidth: 2.0,
+                  dotData: const FlDotData(show: false),
+                  belowBarData: BarAreaData(show: true, color: kAmber.withOpacity(0.08)),
+                ),
               ],
               titlesData: FlTitlesData(
                 topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
                 rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 30,
-                  getTitlesWidget: (v, _) {
-                    const labels = ['C₀', 'C₁', 'C₂', 'C₃', 'C₄'];
-                    return Text(labels[v.toInt()], style: GoogleFonts.jetBrainsMono(fontSize: 9, color: kTextoSec));
-                  })),
-                leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 55,
-                  getTitlesWidget: (v, _) => Text(v.toStringAsFixed(2), style: GoogleFonts.jetBrainsMono(fontSize: 9, color: kTextoSec)))),
+                bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 26,
+                  getTitlesWidget: (v, _) => Text(v.toInt().toString(), style: GoogleFonts.jetBrainsMono(fontSize: 9, color: kTextoSec)))),
+                leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 50,
+                  getTitlesWidget: (v, _) => Text(v.toStringAsFixed(1), style: GoogleFonts.jetBrainsMono(fontSize: 9, color: kTextoSec)))),
               ),
-              gridData: FlGridData(show: true, getDrawingHorizontalLine: (_) => FlLine(color: kVerde.withOpacity(0.05))),
+              gridData: FlGridData(show: true,
+                getDrawingHorizontalLine: (_) => FlLine(color: kVerde.withOpacity(0.05)),
+                getDrawingVerticalLine: (_) => FlLine(color: kVerde.withOpacity(0.05))),
               borderData: FlBorderData(show: false),
             )),
           ),
